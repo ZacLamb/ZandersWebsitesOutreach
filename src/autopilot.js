@@ -106,7 +106,7 @@ const VOICE = `Zac's texting style: casual, plain words, short sentences, sounds
 // First-text style split test (built from Zac's own reply data: short + a question wins).
 export const OPENERS = {
   ask: { label: 'Direct question (Zac classic)', how: 'Zac\'s proven format: short greeting, a few words on how he came across them, then "do you guys have a website?". e.g. "Hey Mike! Came across Joe\'s Roofing on Google, do you guys have a website?"' },
-  rightnum: { label: 'Right number check', how: 'Pattern interrupt: only ask if this is the right number for the business, nothing else (people almost always answer). e.g. "Hey, is this the right number for Cape Tile?" or "Is this Mike from Joe\'s Roofing?"' },
+  rightnum: { label: 'Right number check', retired: true, how: 'Pattern interrupt: only ask if this is the right number for the business, nothing else (people almost always answer). e.g. "Hey, is this the right number for Cape Tile?" or "Is this Mike from Joe\'s Roofing?"' },
   whohandles: { label: 'Who handles it', how: 'Ask who handles their website, assuming nothing. e.g. "Quick one, who handles the website for Fisher Electric?" or "Morning! Who takes care of the online stuff for Cape Tile?"' },
   showwork: { label: 'Where do they see your work', how: 'Open on one true, specific detail from their reviews in a few words, then ask where people go to see their work. e.g. "41 five-star reviews is no joke. Where do you send people who want to see your work?"' },
   headsup: { label: 'Helpful heads-up', how: 'Give-first: a short, true heads-up about their Google listing or site from the research, then a question. e.g. "Heads up, Cape Tile doesn\'t have a website on Google, so searches go to whoever does. Was that on purpose?" or "Morning Scott, your site isn\'t loading on phones, did you know?"' },
@@ -263,10 +263,12 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
 
   // Rotate openers evenly; once every opener has 20+ sends, give the best reply rate half the traffic.
   function nextOpener() {
-    const st = Object.fromEntries(Object.keys(OPENERS).map((k) => [k, { n: 0, sent: 0, rep: 0 }]));
+    // Retired openers get no new leads. The winner is picked on buying signals (interested, price, ready to buy, paid),
+    // not raw replies: an opener can get lots of answers and still close nobody.
+    const st = Object.fromEntries(Object.keys(OPENERS).filter((k) => !OPENERS[k].retired).map((k) => [k, { n: 0, sent: 0, rep: 0 }]));
     for (const L of Object.values(S.leads)) {
       const x = st[L.opener]; if (!x) continue; x.n++;
-      if (L.step >= 1) { x.sent++; if (L.replies.some((r) => !r.bot && !r.me && !isOptOut(r.text))) x.rep++; }
+      if (L.step >= 1) { x.sent++; if (L.paid || ['interested', 'price', 'ready_to_buy'].includes(L.lastIntent) || L.hot?.rgs) x.rep++; }
     }
     const keys = Object.keys(st);
     if (keys.every((k) => st[k].sent >= 20) && Math.random() < 0.5) return keys.sort((a, b) => st[b].rep / st[b].sent - st[a].rep / st[a].sent)[0];
@@ -724,6 +726,11 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
         S.msgVersion = 5; save();
       }
       if (S.msgVersion < 6) { await fixCarrierDnd(); S.msgVersion = 6; save(); }
+      if (S.msgVersion < 7) { // Zac: "is this the right number / the company?" gets replies but closes terribly. Retire it.
+        for (const x of Object.values(S.leads)) if (x.status === 'drafted' && !x.test && OPENERS[x.opener]?.retired) { x.opener = nextOpener(); x.why = ''; x.writes = 0; }
+        LRN().lessons.unshift({ id: `z${now().getTime().toString(36)}`, area: 'first_text', text: "Never open by asking if this is the right number or the right company. It gets replies but they don't buy. Open with a reason to talk about their website.", source: 'zac', at: now().toISOString() });
+        S.msgVersion = 7; save();
+      }
       offerNudge();
       // supply: keep a small buffer of drafts, top up leads with a daily search batch
       const drafted = Object.values(S.leads).filter((L) => L.status === 'drafted').length;
