@@ -514,11 +514,21 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
   }
 
   // Called by the GHL webhook when a prospect replies.
+  const NO_TEXT = '(sent a photo or attachment)';
+  async function realInbound(L) { // the newest inbound text in GHL we don't already have
+    try {
+      const have = new Set(L.replies.map((r) => r.text));
+      const m = (await getThread(env, L.contactId, fetchImpl)).filter((x) => !x.out && x.text && !/^(undefined|null)$/i.test(x.text) && !have.has(x.text)).at(-1);
+      if (m) return String(m.text).slice(0, 1000);
+    } catch {}
+    return NO_TEXT;
+  }
   async function handleInbound({ contactId, text }) {
     load();
     const id = S.byContact[contactId]; const L = id && S.leads[id];
     if (!L) return { ignored: true };
-    const body = String(text || '').slice(0, 1000);
+    let body = String(text || '').trim().slice(0, 1000);
+    if (!body || /^(undefined|null)$/i.test(body)) body = await realInbound(L); // GHL sends "undefined" for photos/MMS
     L.replies.push({ at: now().toISOString(), text: body }); day().replies++; L.unread = true; clearCall(L);
     const unread = Object.values(S.leads).filter((x) => x.unread || x.needsYou).length;
     try { await deps.notify?.({ title: `${ownerOf(L) === 'you' ? '👤 ' : '🤖 '}${L.name}${L.brand === 'zw' ? " (Zander's)" : ''}`, body: body.slice(0, 180), id: L.id, url: `/?lead=${encodeURIComponent(L.id)}`, badge: unread }); } catch {}
@@ -749,6 +759,10 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
           if (L.status === 'landline' && L.contactId) { try { await move(L, 'BAD_NUMBER'); } catch {} }
         }
         S.callQueue = (S.callQueue || []).filter((q) => !BAD_ST.includes(S.leads[q.id]?.status)); S.msgVersion = 9; save();
+      }
+      if (S.msgVersion < 10) { // repair replies GHL delivered as "undefined"
+        for (const L of Object.values(S.leads)) for (const r of L.replies) if (!r.bot && !r.me && /^(undefined|null|)$/i.test(String(r.text ?? '').trim())) r.text = L.contactId ? await realInbound(L) : NO_TEXT;
+        S.msgVersion = 10; save();
       }
       offerNudge();
       // supply: keep a small buffer of drafts, top up leads with a daily search batch

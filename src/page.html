@@ -109,7 +109,7 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 .plist .irow{background:var(--card);border:1px solid var(--line);margin-bottom:8px}
 .stat{background:var(--card2);border:0;border-radius:14px}.stat b{font-family:'Bricolage Grotesque';font-size:24px;letter-spacing:-.02em}
 #toast{border-radius:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:#2a2f38}
-@media(min-width:761px){main.wide{max-width:1180px}.inbox{grid-template-columns:360px 1fr}.ithread{display:flex;flex-direction:column;height:78vh}}
+@media(min-width:761px){main.wide{max-width:1240px}.inbox{grid-template-columns:400px 1fr}.ilist{overflow-x:hidden}.ithread{display:flex;flex-direction:column;height:78vh}}
 @media(max-width:760px){
  header{padding:calc(8px + env(safe-area-inset-top)) 16px 10px!important;flex-wrap:wrap}.today{width:auto;margin-left:auto;order:0;font-size:11.5px}
  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;width:auto;justify-content:space-around;background:rgba(14,16,20,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow:visible;order:9}
@@ -124,12 +124,12 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 
 .own{font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .own.ai{background:rgba(110,168,255,.14);color:var(--rgs)}.own.you{background:rgba(255,122,26,.18);color:var(--ac2)}.own.done{background:var(--card2);color:var(--mut)}
-.ifilter{display:flex;gap:6px;margin:8px 0 4px}.ifilter button{font-size:13px;padding:6px 12px;border-radius:999px}.ifilter#ibrand{margin-bottom:0}.ifilter#ibrand button.on{background:var(--ac);border-color:var(--ac);color:#1a0a00}.ifilter button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.ifilter{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ifilter button{flex:0 0 auto;white-space:nowrap;font-size:13px;line-height:1.2;padding:6px 12px;border-radius:999px}.ifilter#ibrand{margin-bottom:0}.ifilter#ibrand button.on{background:var(--ac);border-color:var(--ac);color:#1a0a00}.ifilter button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .drafts:empty{display:none}.drafts{padding:0 12px 4px}.draft{border:1px dashed #3b82f6;background:rgba(59,130,246,.08);border-radius:16px;padding:10px 12px;margin:8px 0}
 .draft .dh{font-size:12px;font-weight:700;color:#7fb0ff;margin-bottom:6px;display:flex;gap:6px}.draft .dh span{flex:1}.draft .dt{font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
 .draft .da{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.draft .da button{font-size:13px;padding:7px 12px;border-radius:999px}.draft textarea{width:100%;min-height:90px;font-size:16px;border-radius:12px;padding:9px;background:var(--bg);margin-top:2px}
 .siteinfo{padding:7px 14px;font-size:12.5px;color:var(--mut,#9aa3b2);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.siteinfo b{color:var(--tx)}.siteinfo a{color:var(--ac2)}
-.irow .ph{font-size:12.5px;color:var(--mut,#9aa3b2);font-variant-numeric:tabular-nums;margin:1px 0 2px}
+.irow .ph{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--mut,#9aa3b2);font-variant-numeric:tabular-nums;margin:1px 0 2px}
 .tag.call{background:rgba(255,122,26,.18);color:var(--ac2)}#ifilter button.hasn{border-color:var(--ac);color:var(--ac2)}
 .callbar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;background:rgba(255,122,26,.12)}.callbar span{flex:1}.callbar button{font-size:12.5px;padding:6px 11px;border-radius:999px}
 .ownbar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px}.ownbar.ai{background:rgba(110,168,255,.07)}.ownbar.you{background:rgba(255,122,26,.08)}.ownbar span{flex:1;color:var(--tx)}.ownbar button{font-size:12.5px;padding:6px 11px;border-radius:999px}
