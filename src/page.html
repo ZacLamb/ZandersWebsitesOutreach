@@ -143,7 +143,7 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
 </nav></header>
 <main id="main">
-<section id="v-inbox"><div class="inbox"><div class="ilist"><input id="iq" class="search" placeholder="Search conversations"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All brands</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><div class="ifilter" id="ifilter"><button data-f="all" class="on">All</button><button data-f="you">👤 Yours</button><button data-f="ai">🤖 AI working</button><button data-f="call">📞 To call</button><button data-f="fin">✅ AI finished</button></div><div id="ilist"></div></div>
+<section id="v-inbox"><div class="inbox"><div class="ilist"><input id="iq" class="search" placeholder="Search conversations"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All brands</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><div class="ifilter" id="ifilter"><button data-f="all" class="on">All</button><button data-f="you">👤 Yours</button><button data-f="ai">🤖 AI working</button><button data-f="call">📞 To call</button><button data-f="fin">✅ AI finished</button><button data-f="bad">🚫 Bad #</button></div><div id="ilist"></div></div>
   <div class="ithread" id="ithread"><div class="mut">Pick a conversation.</div></div></div></section>
 <section id="v-pipe" style="display:none"><div class="seg"><button id="pRgs" class="on">RGS</button><button id="pZw">Zander's</button></div><div class="stagechips" id="stagechips"></div><div id="board" class="plist"></div></section>
 <section id="v-metrics" style="display:none"><div id="metrics"></div></section>
@@ -316,11 +316,11 @@ document.querySelectorAll('#ifilter button').forEach(b=>b.onclick=()=>{ifilt=b.d
 function renderInbox(){const q=$('iq').value.toLowerCase(),box=$('ilist');box.replaceChildren();
   const inB=x=>ibrand==='all'||x.pipe===ibrand;
   document.querySelectorAll('#ifilter button').forEach(b=>b.classList.toggle('on',b.dataset.f===ifilt));
-  const okF=x=>ifilt==='all'?!x.finished:ifilt==='fin'?!!x.finished:ifilt==='call'?!!x.toCall:(x.owner===ifilt&&!x.finished);
+  const okF=x=>ifilt==='bad'?!!x.bad:x.bad?false:ifilt==='all'?!x.finished:ifilt==='fin'?!!x.finished:ifilt==='call'?!!x.toCall:(x.owner===ifilt&&!x.finished);
   const rows=L.leads.filter(x=>inB(x)&&okF(x)&&(!q||(x.name+' '+x.town+' '+x.trade).toLowerCase().includes(q)));
   for(const b of document.querySelectorAll('#ibrand button')){const k=b.dataset.b;if(k!=='all')b.textContent=(k==='rgs'?'RGS':"Zander's")+' '+L.leads.filter(x=>x.pipe===k).length}
-  for(const b of document.querySelectorAll('#ifilter button')){const f=b.dataset.f;if(f!=='all'){const n=L.leads.filter(x=>inB(x)&&(f==='fin'?!!x.finished:f==='call'?!!x.toCall:(x.owner===f&&!x.finished))).length;b.textContent=({you:'👤 Yours',ai:'🤖 AI working',call:'📞 To call',fin:'✅ AI finished'})[f]+' '+n;b.classList.toggle('hasn',f==='call'&&n>0)}}
-  if(!rows.length)box.append(el('div','empty',q?'No matches.':ifilt==='call'?'Nobody to call right now.':ifilt==='fin'?'Nothing finished yet.':ifilt==='you'?'Nothing waiting on you.':ifilt==='ai'?'The AI is not working any threads right now.':ibrand==='zw'?"Nobody with Zander's yet. RGS no's land here a week later.":'No conversations yet. Leads show up here once Autopilot texts them.'));
+  for(const b of document.querySelectorAll('#ifilter button')){const f=b.dataset.f;if(f!=='all'){const n=L.leads.filter(x=>inB(x)&&(f==='bad'?!!x.bad:x.bad?false:f==='fin'?!!x.finished:f==='call'?!!x.toCall:(x.owner===f&&!x.finished))).length;b.textContent=({you:'👤 Yours',ai:'🤖 AI working',call:'📞 To call',fin:'✅ AI finished',bad:'🚫 Bad #'})[f]+' '+n;b.classList.toggle('hasn',f==='call'&&n>0)}}
+  if(!rows.length)box.append(el('div','empty',q?'No matches.':ifilt==='call'?'Nobody to call right now.':ifilt==='fin'?'Nothing finished yet.':ifilt==='bad'?'No bad numbers.':ifilt==='you'?'Nothing waiting on you.':ifilt==='ai'?'The AI is not working any threads right now.':ibrand==='zw'?"Nobody with Zander's yet. RGS no's land here a week later.":'No conversations yet. Leads show up here once Autopilot texts them.'));
   rows.forEach(x=>box.append(leadRow(x,()=>openThread(x.id))))}
 async function openThread(id){cur=id;if(view!=='inbox')show('inbox');const th=$('ithread');th.replaceChildren(el('div','empty','Loading…'));document.body.classList.add('mthread');
   let T;try{const r=await fetch('/api/thread/'+encodeURIComponent(id));T=await r.json();if(!r.ok)throw new Error(T.error)}catch(e){th.replaceChildren(el('div','empty',e.message));return}
@@ -386,7 +386,7 @@ function liveThread(id,box,n0){clearTimeout(liveT);clearInterval(liveTick);editi
 let pipeStage=null;
 $('pRgs').onclick=()=>{pipeBrand='rgs';pipeStage=null;renderBoard()};$('pZw').onclick=()=>{pipeBrand='zw';pipeStage=null;renderBoard()};
 function renderBoard(){$('pRgs').className=pipeBrand==='rgs'?'on':'';$('pZw').className=pipeBrand==='zw'?'on':'';
-  const st=L.stages[pipeBrand]||[],inPipe=L.leads.filter(x=>x.pipe===pipeBrand);
+  const st=L.stages[pipeBrand]||[],inPipe=L.leads.filter(x=>x.pipe===pipeBrand&&!x.bad);
   if(!pipeStage||!st.some(([k])=>k===pipeStage))pipeStage=(st.find(([k])=>inPipe.some(x=>x.stage===k))||st[0]||[])[0];
   const ch=$('stagechips');ch.replaceChildren();st.forEach(([k,n])=>{const c=inPipe.filter(x=>x.stage===k).length;const b=el('button',k===pipeStage?'on':'',n);b.append(el('i',null,String(c)));b.onclick=()=>{pipeStage=k;renderBoard()};ch.append(b)});
   const box=$('board');box.replaceChildren();const items=inPipe.filter(x=>x.stage===pipeStage);

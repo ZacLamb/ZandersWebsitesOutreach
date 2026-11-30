@@ -521,7 +521,7 @@ test('auto-call: a hot reply tags the contact for the call bridge with a whisper
   S.leads.a.status = 'opted_out'; assert.equal(ap.leadsView()[0].finished, 'Opted out');
 });
 
-test('a carrier-rejected number (GHL auto-DND, Twilio 30006) is a landline: no more texts, put on the call list, not opted out', async () => {
+test('a carrier-rejected number (GHL auto-DND, Twilio 30006) is a landline: no more texts, moved to Bad numbers, not opted out', async () => {
   const log = []; const base = mockFetch(log);
   const fx = async (u, init = {}) => {
     if (u.endsWith('/conversations/messages') && init.method === 'POST') { log.push({ url: u }); const j = { message: 'Cannot send message as DND is active for SMS.' }; return { ok: false, status: 400, json: async () => j, text: async () => JSON.stringify(j) }; }
@@ -532,7 +532,7 @@ test('a carrier-rejected number (GHL auto-DND, Twilio 30006) is a landline: no m
   for (let i = 0; i < 4; i++) { ap._state().nextSendAt = 0; await ap.tick(); }
   const L = ap._state().leads.ChIJ1;
   assert.equal(L.status, 'landline'); assert.equal(ap._state().optOut.length, 0);
-  const v = ap.leadsView()[0]; assert.match(v.toCall, /Landline/); assert.equal(v.finished, 'Landline: call only');
+  const v = ap.leadsView()[0]; assert.ok(!v.toCall); assert.equal(v.bad, true);
 });
 
 test("Zander's texts never use Zac's name", async () => {

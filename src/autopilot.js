@@ -64,7 +64,7 @@ export function finishedWhy(L) {
   if (L.paid || L.status === 'won') return 'Paid';
   if (L.status === 'opted_out') return L.dnd ? 'Do Not Disturb' : 'Opted out';
   if (L.status === 'bad_number') return "Can't text this number";
-  if (L.status === 'landline') return 'Landline: call only';
+  if (L.status === 'landline') return 'Landline (no texts)';
   if (L.status === 'duplicate') return 'Already in GHL';
   if (L.status === 'send_failed') return 'Texts kept failing';
   if (L.zwDueAt || L.inZwQueue) return '';
@@ -367,7 +367,7 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
       // Problems with this one contact (DND on, landline, bad number) take the lead out and don't count toward the pause.
       if (/DND|do not disturb/i.test(e.message)) {
         let carrier = false; try { carrier = isCarrierDnd(await getContact(env, L.contactId, fetchImpl)); } catch {}
-        if (carrier) markLandline(L);
+        if (carrier) { markLandline(L); try { await move(L, 'BAD_NUMBER'); } catch {} }
         else {
           L.status = 'opted_out'; L.dnd = true; L.zwDueAt = null; L.inZwQueue = false; if (!S.optOut.includes(L.phone)) S.optOut.push(L.phone);
           ev('info', `${L.name} has Do Not Disturb on in GHL; skipped and never texted`, L.id); await move(L, 'OPTED_OUT');
@@ -617,6 +617,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
 
   // "To call" list: warm leads that went quiet after replying, and cold leads that ignored all 3 RGS texts
   // (flagged 2 days after the last follow-up, before they move to Zander's). Cleared by a reply, a call, a stage change or Dismiss.
+  const BAD_ST = ['bad_number', 'landline', 'duplicate'];
   const DONE_ST = ['opted_out', 'won', 'closed', 'bad_number', 'duplicate', 'landline'];
   function callScan() {
     const t = now().getTime(); let n = 0;
@@ -684,8 +685,8 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
   function markLandline(L) {
     L.status = 'landline'; L.dnd = false; L.landline = true; L.zwDueAt = null; L.inZwQueue = false;
     S.optOut = S.optOut.filter((p) => p !== L.phone);
-    L.toCall = { at: now().toISOString(), why: "Landline: texts can't reach them, call instead" };
-    ev('info', `${L.name} is a landline (texts can't reach it); added to your call list`, L.id);
+    L.toCall = null;
+    ev('info', `${L.name} is a landline (texts can't reach it); moved to Bad numbers`, L.id);
   }
   async function fixCarrierDnd() { // one-time: leads wrongly marked opted out when it was really a landline
     for (const L of Object.values(S.leads)) {
@@ -741,6 +742,14 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
         S.msgVersion = 7; save();
       }
       if (S.msgVersion < 8) { S.settings.autoCall = false; S.callQueue = []; S.msgVersion = 8; save(); } // Zac calls when he wants to
+      if (S.msgVersion < 9) { // bad numbers + landlines leave the inbox, call list and pipeline
+        for (const L of Object.values(S.leads)) {
+          if (!BAD_ST.includes(L.status)) continue;
+          L.toCall = null; L.needsYou = false;
+          if (L.status === 'landline' && L.contactId) { try { await move(L, 'BAD_NUMBER'); } catch {} }
+        }
+        S.callQueue = (S.callQueue || []).filter((q) => !BAD_ST.includes(S.leads[q.id]?.status)); S.msgVersion = 9; save();
+      }
       offerNudge();
       // supply: keep a small buffer of drafts, top up leads with a daily search batch
       const drafted = Object.values(S.leads).filter((L) => L.status === 'drafted').length;
@@ -852,7 +861,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
       const lastIn = L.replies.filter((r) => !r.bot && !r.me).slice(-1)[0];
       return { id: L.id, name: L.name, trade: L.trade, town: L.town, phone: L.phone, brand: brandOf(L), pipe: st.pipe, stage: st.stage, status: L.status,
         needsYou: !!L.needsYou, unread: !!L.unread, owner: ownerOf(L), toCall: L.toCall?.why || '', lastAt: lastAt(L), last: lastIn?.text || '', intent: L.lastIntent || '', url: L.url || '', zwUrl: L.zwUrl || '',
-        angle: L.angle || '', why: L.why || '', website: L.website || '', siteNote: siteNote(L), views: L.views || 0, lastViewAt: L.lastViewAt || 0, finished: finishedWhy(L), variant: VARIANTS[L.variant]?.label || '', paid: L.paid || null, payLinks: (L.payLinks || []).map(({ url, plan, brand, at }) => ({ url, plan, brand, at })), contactId: L.contactId };
+        angle: L.angle || '', why: L.why || '', website: L.website || '', siteNote: siteNote(L), views: L.views || 0, lastViewAt: L.lastViewAt || 0, finished: finishedWhy(L), bad: BAD_ST.includes(L.status), variant: VARIANTS[L.variant]?.label || '', paid: L.paid || null, payLinks: (L.payLinks || []).map(({ url, plan, brand, at }) => ({ url, plan, brand, at })), contactId: L.contactId };
     }).sort((a, b) => b.lastAt - a.lastAt);
   }
   async function thread(id) {
