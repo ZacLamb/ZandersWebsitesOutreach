@@ -11,7 +11,7 @@ import { createPaymentLink, paidSession, PLANS, stripeKey } from './stripe.js';
 // Estimated unit costs in USD (Zac's SMS rate; the rest are rough and only used for the budget guard).
 export const COST = { sms: 0.008, site: 0.01, msg: 0.03, research: 0.03, triage: 0.005, search: 0.035 }; // site = per-trade template, filled per lead
 export const DEFAULTS = {
-  mode: 'off', dailyBudget: 5, dailyTextCap: 25, maxBotReplies: 2, zwDelayDays: 7, callWarmDays: 2, callCold: true, autoCall: true,
+  mode: 'off', dailyBudget: 5, dailyTextCap: 25, maxBotReplies: 2, zwDelayDays: 7, callWarmDays: 2, callCold: true, autoCall: false,
   offer: 'Revenue Generating Solutions: the sample site is already built. No setup fee and nothing down: it goes live this week, the first month is free, then $99/mo for hosting, changes and Google Business Profile setup. Cancel anytime, no contract. Option: pay the year up front ($1,188) instead. Optional local SEO is +$199/mo: a new article on their site every day about their local area (their towns, local projects, seasonal tips for their trade), each linked back to their service and town pages so Google ranks the whole site higher.',
   offerZw: "Zander's Websites: $20/mo, no setup fee, no contract. Zander is 7 and this is his first business; his dad helps him.",
 };
@@ -731,6 +731,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
         LRN().lessons.unshift({ id: `z${now().getTime().toString(36)}`, area: 'first_text', text: "Never open by asking if this is the right number or the right company. It gets replies but they don't buy. Open with a reason to talk about their website.", source: 'zac', at: now().toISOString() });
         S.msgVersion = 7; save();
       }
+      if (S.msgVersion < 8) { S.settings.autoCall = false; S.callQueue = []; S.msgVersion = 8; save(); } // Zac calls when he wants to
       offerNudge();
       // supply: keep a small buffer of drafts, top up leads with a daily search batch
       const drafted = Object.values(S.leads).filter((L) => L.status === 'drafted').length;

@@ -506,7 +506,7 @@ test('auto-call: a hot reply tags the contact for the call bridge with a whisper
     return base(u, init);
   };
   const ap = createAutopilot({ env: { ANTHROPIC_API_KEY: 'k', GHL_TOKEN: 't', GHL_LOCATION_ID: 'L' }, dir, fetchImpl: fx, now: () => new Date(clock), deps: { notify: async (m) => pushes.push(m), nextProspect: () => null, readyCount: () => 0, markState() {}, jobRunning: () => false, startFind: () => false } });
-  const S = ap._state(); S.settings.mode = 'auto';
+  const S = ap._state(); S.settings.mode = 'auto'; S.settings.autoCall = true; S.msgVersion = 99;
   S.leads.a = { id: 'a', name: 'Five Star Fencing', trade: 'fence contractor', town: 'Mashpee, MA', contactId: 'c9', phone: '+1', brand: 'rgs', status: 'link_sent', linkSent: true, linkSentAt: clock - 3600e3, url: 'https://x/s/five-star-abc123', step: 1, lastSentAt: clock - 7200e3, replies: [], botReplies: 0 };
   S.byContact.c9 = 'a';
   await ap.handleInbound({ contactId: 'c9', text: 'looks nice what does it cost' });
