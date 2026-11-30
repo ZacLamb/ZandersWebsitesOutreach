@@ -99,6 +99,13 @@ export const linkMessage = (p, url, brand) => ascii(brand === 'zw'
   ? `Yay! Here it is: ${url} I made it for ${p.name}. Tell me what you think!`
   : `My name's Zac, I build websites for trades around here. I put together a sample site for ${shortName(p.name)} so you can see what yours could look like: ${url} What do you think?`);
 export const offerMessage = (p) => ascii(`My name's Zac! I build websites for trades around here and put together a sample one for ${shortName(p.name)}. Want me to send it over?`);
+// Zander's texts never use Zac's name: the same people already got RGS texts from "Zac".
+export const noZac = (t) => String(t || '')
+  .replace(/\b(my name'?s|this is|i'?m|i am|it'?s)\s+zac\b/gi, "I'm Zander")
+  .replace(/\s*-\s*zac\s*$/i, ' -Zander')
+  .replace(/\b(my )?(dad|father),?\s+zac\b,?/gi, 'my dad')
+  .replace(/\bzac'?s\b/gi, "my dad's")
+  .replace(/\bzac\b/gi, 'my dad');
 const SKIP_LINK = new Set(['not_interested', 'wrong_person', 'asks_if_bot']);
 
 const VOICE = `Zac's texting style: casual, plain words, short sentences, sounds like a local contractor texting another contractor. No marketing language.`;
@@ -209,12 +216,12 @@ Return ONLY JSON: {"text": "...", "why": "the specific detail(s) you used, 10 wo
     try {
       const t = await askClaude(env, {
         model: WRITER(),
-        system: `Write ONE text from Zander, a 7 year old whose first business is building websites (his dad Zac helps), to a local trade business. Kid voice: simple words, excited, honest, short sentences, a little cute but not babyish. Must include: he is 7, he made them a free website, it is $20 a month with no setup fee, and end by ASKING if he can send it to them. Add ONE true specific thing about this business from the research, phrased the way a kid would (e.g. "people say you always clean up really good"). Never quote a review word for word, never name a reviewer, invent nothing. 160-280 characters, plain ASCII, no emoji, NO link or URL. Never mention Revenue Generating Solutions or any earlier text. Return only the text.`,
+        system: `Write ONE text from Zander, a 7 year old whose first business is building websites (his dad helps; NEVER write the dad's name), to a local trade business. Kid voice: simple words, excited, honest, short sentences, a little cute but not babyish. Must include: he is 7, he made them a free website, it is $20 a month with no setup fee, and end by ASKING if he can send it to them. Add ONE true specific thing about this business from the research, phrased the way a kid would (e.g. "people say you always clean up really good"). Never quote a review word for word, never name a reviewer, invent nothing. 160-280 characters, plain ASCII, no emoji, NO link or URL. Never mention Revenue Generating Solutions or any earlier text. Return only the text.`,
         user: brief(L, L.facts), maxTokens: 2000,
       }, fetchImpl);
       const m = ascii(t);
       day().spend += COST.msg;
-      return okText(m, 320) && /7|seven/i.test(m) && /\$?20/.test(m) ? m : base;
+      return okText(m, 320) && /7|seven/i.test(m) && /\$?20/.test(m) && !/\bzac\b/i.test(m) ? m : base;
     } catch { return base; }
   }
 
@@ -382,12 +389,13 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
     try {
       const out = await askClaude(env, {
         system: `IMPORTANT: our first text asked them a simple question, like "do you guys have a website?", "is this the right number for X?", "who handles your website?" or "where do you send people to see your work?". Plain answers to that question such as "yes", "no", "nope", "not yet", "we don't", "me", "who's asking?", "Facebook", "why?" or "yes I do" are NOT rejections: classify them as "interested" (an opening, the sample link goes out next). Only clear rejections ("not interested", "all set", "don't need one", "leave me alone") are "not_interested".
-You triage replies to a cold text. SENDER: ${L.brand === 'zw' ? "Zander's Websites (Zander, age 7, with his dad Zac helping)" : 'Zac from Revenue Generating Solutions'}, who offered a local trade business a free sample website. Return ONLY JSON: {"intent": one of "ready_to_buy","interested","price","question","objection","not_interested","wrong_person","asks_if_bot","other","plan": one of "starter","annual","monthly_seo","reply": string}. Use "ready_to_buy" ONLY when they clearly say they want to go ahead and pay or sign up (e.g. "let's do it", "how do I sign up", "send me the link to pay", "I'll take it"); a yes to seeing the sample, a maybe, or a question is NOT ready_to_buy. "plan": "annual" only if they chose paying the year up front, "monthly_seo" only if they asked for the SEO add-on, otherwise "starter". For ready_to_buy set "reply" to "". MAKE THE OFFER: once we have already sent them the sample link, if they react with anything positive or neutral (looks good, nice, how does it work, what now, ok, a question about it), the reply must make the offer in plain words from OFFER (no setup fee, nothing down, first month free, then the monthly, cancel anytime) and end by asking if they want the link to get it live. Do not wait for them to ask the price. "reply" is a short friendly plain-ASCII text from Zac (max 220 chars, no emoji) or "" if no reply should be sent. Rules: never state any price or timeline unless it appears in OFFER below; if price is asked and OFFER is empty, reply that you'll grab the details and text right back; never promise anything not in OFFER; if they ask whether this is a bot/automated/AI, intent "asks_if_bot" and reply ""; if not_interested/wrong_person, reply "" ; keep the sender's casual local voice; never mention the other brand.\nOFFER: ${(L.brand === 'zw' ? S.settings.offerZw : [S.settings.offer, VARIANTS[L.variant]?.offer].filter(Boolean).join(' ')) || '(none)'}${learnBlock(['replies', 'triage'], true)}`,
+You triage replies to a cold text. SENDER: ${L.brand === 'zw' ? "Zander's Websites (Zander, age 7, with his dad helping). NEVER use the name Zac or any adult's name in the reply, even if a lesson below says to; if asked who this is, it's Zander, he's 7, and his dad helps him" : 'Zac from Revenue Generating Solutions'}, who offered a local trade business a free sample website. Return ONLY JSON: {"intent": one of "ready_to_buy","interested","price","question","objection","not_interested","wrong_person","asks_if_bot","other","plan": one of "starter","annual","monthly_seo","reply": string}. Use "ready_to_buy" ONLY when they clearly say they want to go ahead and pay or sign up (e.g. "let's do it", "how do I sign up", "send me the link to pay", "I'll take it"); a yes to seeing the sample, a maybe, or a question is NOT ready_to_buy. "plan": "annual" only if they chose paying the year up front, "monthly_seo" only if they asked for the SEO add-on, otherwise "starter". For ready_to_buy set "reply" to "". MAKE THE OFFER: once we have already sent them the sample link, if they react with anything positive or neutral (looks good, nice, how does it work, what now, ok, a question about it), the reply must make the offer in plain words from OFFER (no setup fee, nothing down, first month free, then the monthly, cancel anytime) and end by asking if they want the link to get it live. Do not wait for them to ask the price. "reply" is a short friendly plain-ASCII text from ${L.brand === 'zw' ? 'Zander' : 'Zac'} (max 220 chars, no emoji) or "" if no reply should be sent. Rules: never state any price or timeline unless it appears in OFFER below; if price is asked and OFFER is empty, reply that you'll grab the details and text right back; never promise anything not in OFFER; if they ask whether this is a bot/automated/AI, intent "asks_if_bot" and reply ""; if not_interested/wrong_person, reply "" ; keep the sender's casual local voice; never mention the other brand.\nOFFER: ${(L.brand === 'zw' ? S.settings.offerZw : [S.settings.offer, VARIANTS[L.variant]?.offer].filter(Boolean).join(' ')) || '(none)'}${learnBlock(['replies', 'triage'], true)}`,
         user: `Business: ${L.name}\nOur text: ${L.msg}\n${L.linkSent ? 'We already sent them the sample link.' : 'We have not sent the link yet; a separate message with the link is sent automatically, so your reply must NOT include a link.'}\nTheir reply: ${text}`, maxTokens: 1000,
       }, fetchImpl);
       day().spend += COST.triage;
       const j = JSON.parse(out.match(/\{[\s\S]*\}/)[0]);
-      return { intent: String(j.intent || 'other'), plan: String(j.plan || 'monthly'), reply: ascii(j.reply || '').slice(0, 300) };
+      const r = ascii(j.reply || '').slice(0, 300);
+      return { intent: String(j.intent || 'other'), plan: String(j.plan || 'monthly'), reply: L.brand === 'zw' ? noZac(r) : r };
     } catch (e) { ev('warn', `triage failed: ${e.message}`, L.id); return { intent: 'other', reply: '' }; }
   }
 
@@ -600,6 +608,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
       if (!p.approved && (S.leads[p.id]?.viewingUntil || 0) > t && t - p.firstDue < 10 * 60e3) continue; // Zac has the thread open: wait for him (max 10 min)
       S.pending = S.pending.filter((x) => x !== p);
       const L = S.leads[p.id]; if (!L || L.status === 'opted_out' || !room(segments(p.text) * COST.sms)) continue;
+      if (L.brand === 'zw' && !p.edited) p.text = noZac(p.text); // last check before a Zander's text goes out
       try { await sendSms(env, L.contactId, p.text, fetchImpl, L.brand === 'zw' ? env.GHL_FROM_NUMBER_ZW : (env.GHL_FROM_NUMBER_RGS || env.GHL_FROM_NUMBER)); day().spend += segments(p.text) * COST.sms; L.replies.push({ at: now().toISOString(), text: p.text, bot: true, ...(p.edited ? { edited: true } : {}) }); ev('send', `${p.edited ? 'Sent your edit to' : p.approved ? 'You approved the reply to' : 'Auto-replied to'} ${L.name}`, L.id); }
       catch (e) { ev('error', `Auto-reply failed for ${L.name}: ${e.message}`, L.id); }
       save();

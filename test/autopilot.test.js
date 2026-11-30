@@ -534,3 +534,10 @@ test('a carrier-rejected number (GHL auto-DND, Twilio 30006) is a landline: no m
   assert.equal(L.status, 'landline'); assert.equal(ap._state().optOut.length, 0);
   const v = ap.leadsView()[0]; assert.match(v.toCall, /Landline/); assert.equal(v.finished, 'Landline: call only');
 });
+
+test("Zander's texts never use Zac's name", async () => {
+  const { noZac } = await import('../src/autopilot.js');
+  assert.equal(noZac("My name's Zac! Want it?"), "I'm Zander! Want it?");
+  assert.equal(noZac('I made it, my dad Zac helped. -Zac'), 'I made it, my dad helped. -Zander');
+  assert.ok(!/zac/i.test(noZac('Zac said hi and Zac\'s phone is off')));
+});
