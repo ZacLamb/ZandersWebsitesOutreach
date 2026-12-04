@@ -133,6 +133,7 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 .tag.call{background:rgba(255,122,26,.18);color:var(--ac2)}#ifilter button.hasn{border-color:var(--ac);color:var(--ac2)}
 .callbar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;background:rgba(255,122,26,.12)}.callbar span{flex:1}.callbar button{font-size:12.5px;padding:6px 11px;border-radius:999px}
 .ownbar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px}.ownbar.ai{background:rgba(110,168,255,.07)}.ownbar.you{background:rgba(255,122,26,.08)}.ownbar span{flex:1;color:var(--tx)}.ownbar button{font-size:12.5px;padding:6px 11px;border-radius:999px}
+.earlier{margin:0 0 10px;border:1px dashed var(--line);border-radius:12px;padding:8px 10px;opacity:.8}.earlier summary{cursor:pointer;font-size:13px;color:var(--mut);list-style:none}.earlier summary::before{content:'▸ ';}.earlier[open] summary::before{content:'▾ '}.earlier[open] summary{margin-bottom:8px}.earlier .msgs{flex:none;padding:0 !important;display:flex;flex-direction:column;gap:inherit;overflow:visible;max-height:none;padding:0}
 </style></head><body>
 <header><div class="brand"><span class="logo">ZW</span><b>Outreach</b><span id="mode" class="mode off">OFF</span></div><span class="today" id="todayTop"></span>
 <nav class="tabs">
@@ -344,9 +345,11 @@ async function openThread(id){cur=id;if(view!=='inbox')show('inbox');const th=$(
   if(x.owner!=='done'){const ob2=el('button',null,x.owner==='ai'?'Take over':'Hand back to AI');ob2.onclick=async()=>{try{await post('/api/lead/owner',{id:x.id,owner:x.owner==='ai'?'you':'ai'});toast(x.owner==='ai'?'It is yours now':'The AI has it again');await loadLeadsW();openThread(x.id)}catch(e){toast(e.message)}};ob.append(ob2)}
   let cs=null;if(x.toCall){cs=el('div','callbar');cs.append(el('span',null,'📞 To call: '+x.toCall));const cb=el('button','p','Call now');cb.onclick=()=>bar.querySelector('.call')?.click();const dm=el('button',null,'Dismiss');dm.onclick=async()=>{try{await post('/api/lead/nocall',{id:x.id});cs.remove();await loadLeadsW()}catch(e){toast(e.message)}};cs.append(cb,dm)}
   const si=el('div','siteinfo');si.append(el('b',null,x.website?'Current site: ':'Current site: '));if(x.website){const a=el('a',null,dom(x.website));a.href=/^https?:/i.test(x.website)?x.website:'https://'+x.website;a.target='_blank';a.rel='noopener';si.append(a)}if(x.siteNote)si.append(document.createTextNode((x.website?' · ':'')+x.siteNote));if(x.views){const v=el('div',null,'👀 Opened our sample '+x.views+'× · last '+ago(x.lastViewAt)+' ago');v.style.color='var(--ac2)';si.append(v)}
-  const ms=el('div','msgs');if(x.why)ms.append(el('div','why','First text used: '+x.why));
-  T.messages.forEach(m=>{const who=m.out?(m.by==='you'?'you':'ai'):'';const zwm=m.out&&m.brand==='zw';const b=el('div','msg '+(m.out?'out '+who+(zwm?' zw':''):'in'),m.text);
-    const t=el('div','t');if(m.out)t.append(el('b',null,(zwm?"Zander's ":'')+(who==='you'?'You · ':'🤖 AI · ')));t.append(fmtT(m.at)+(who==='ai'?(m.feedback?' · ✓ feedback given':' · tap to give feedback'):''));b.append(t);ms.append(b);
+  const ms=el('div','msgs');if(x.why&&x.brand!=='zw')ms.append(el('div','why','First text used: '+x.why));
+  const nOld=T.messages.filter(m=>m.earlier).length;let oldBox=null;
+  if(nOld){const d=el('details','earlier');d.append(el('summary',null,'Earlier RGS conversation ('+nOld+' text'+(nOld>1?'s':'')+')'));oldBox=el('div','msgs');d.append(oldBox);ms.append(d)}
+  T.messages.forEach(m=>{const box=m.earlier?oldBox:ms;const who=m.out?(m.by==='you'?'you':'ai'):'';const zwm=m.out&&m.brand==='zw';const b=el('div','msg '+(m.out?'out '+who+(zwm?' zw':''):'in'),m.text);
+    const t=el('div','t');if(m.out)t.append(el('b',null,(zwm?"Zander's ":'')+(who==='you'?'You · ':'🤖 AI · ')));t.append(fmtT(m.at)+(who==='ai'?(m.feedback?' · ✓ feedback given':' · tap to give feedback'):''));b.append(t);box.append(b);
     if(who==='ai')b.onclick=()=>{if(b.nextSibling?.classList?.contains('fbk')){b.nextSibling.remove();return}const f=el('div','fbk');
       const rw=el('textarea');rw.value=m.text;const nt=el('input');nt.placeholder='Why? e.g. I say "my name\'s Zac", not "this is Zac"';
       const a=el('div','da');const sv=el('button','p','Teach the AI'),cx=el('button',null,'Close');cx.onclick=()=>f.remove();

@@ -872,7 +872,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
     load();
     return Object.values(S.leads).filter((L) => !L.test && L.contactId).map((L) => {
       const st = derivedStage(L) || { pipe: 'rgs', stage: 'TEXTED' };
-      const lastIn = L.replies.filter((r) => !r.bot && !r.me).slice(-1)[0];
+      const lastIn = L.replies.filter((r) => !r.bot && !r.me && (!L.zwSentAt || Date.parse(r.at) >= L.zwSentAt - 5e3)).slice(-1)[0];
       return { id: L.id, name: L.name, trade: L.trade, town: L.town, phone: L.phone, brand: brandOf(L), pipe: st.pipe, stage: st.stage, status: L.status,
         needsYou: !!L.needsYou, unread: !!L.unread, owner: ownerOf(L), toCall: L.toCall?.why || '', lastAt: lastAt(L), last: lastIn?.text || '', intent: L.lastIntent || '', url: L.url || '', zwUrl: L.zwUrl || '',
         angle: L.angle || '', why: L.why || '', website: L.website || '', siteNote: siteNote(L), views: L.views || 0, lastViewAt: L.lastViewAt || 0, finished: finishedWhy(L), bad: BAD_ST.includes(L.status), variant: VARIANTS[L.variant]?.label || '', paid: L.paid || null, payLinks: (L.payLinks || []).map(({ url, plan, brand, at }) => ({ url, plan, brand, at })), contactId: L.contactId };
@@ -891,7 +891,8 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
     const mine = new Set(L.replies.filter((r) => r.me || r.edited).map((r) => r.text.trim()));
     const aiSet = new Set([L.msg, L.zwMsg, ...L.replies.filter((r) => r.bot && !r.edited).map((r) => r.text), templateMessage(L, L.url, 1), templateMessage(L, L.url, 2)].filter(Boolean).map((t) => String(t).trim()));
     const fb = new Set(LRN().corrections.filter((c) => c.kind === 'feedback' && c.id === L.id).map((c) => (c.botSaid || '').trim()));
-    msgs = msgs.map((m) => (!m.out ? m : { ...m, brand: L.zwSentAt && Date.parse(m.at) >= L.zwSentAt - 5e3 ? 'zw' : 'rgs', by: mine.has(m.text.trim()) ? 'you' : aiSet.has(m.text.trim()) ? 'ai' : 'you', feedback: fb.has(m.text.trim()) }));
+    const zwAt = L.zwSentAt ? L.zwSentAt - 5e3 : 0; // once with Zander's, the RGS conversation is tucked away
+    msgs = msgs.map((m) => ({ ...m, earlier: !!zwAt && Date.parse(m.at) < zwAt })).map((m) => (!m.out ? m : { ...m, brand: L.zwSentAt && Date.parse(m.at) >= L.zwSentAt - 5e3 ? 'zw' : 'rgs', by: mine.has(m.text.trim()) ? 'you' : aiSet.has(m.text.trim()) ? 'ai' : 'you', feedback: fb.has(m.text.trim()) }));
     return { lead: leadsView().find((x) => x.id === id) || { id, name: L.name }, messages: msgs, plans: PLANS[brandOf(L)], stripe: !!stripeKey(env, brandOf(L)), n: L.replies.length };
   }
   async function reply(id, text) {
