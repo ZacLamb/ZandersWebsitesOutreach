@@ -85,7 +85,7 @@ export function siteNote(L) {
 const hook = (p) => ({ none: "doesn't have a website on its Google listing", 'social-only': 'is only on Facebook with no website', 'builder-subdomain': 'has a website that looked a bit outdated' }[p.web_type] || 'had a website that looked a bit outdated');
 // First texts ask permission (no link). The sample link goes out only after they say yes.
 export function zanderMessage(p) {
-  return ascii(`Hi! I'm Zander, I'm 7 and building websites is my first business (my dad helps). I made a free one for ${p.name}, can I send it to you? It's $20/mo, no setup fee.`);
+  return ascii(`Hi! Im Zander and Im 7. I make websites for bizneses, its my first busness and my dad helps me. Would ${shortName(p.name)} want one? Its only $20 a month. Can my dad give you a call?`);
 }
 export function templateMessage(p, url, step) {
   if (step === 1) return ascii(`Hey, did you see my text? Put something together for ${shortName(p.name)}, want to see it?`);
@@ -95,8 +95,11 @@ export function templateMessage(p, url, step) {
 // "Hemerson carpentry finish inc" -> "Hemerson Carpentry Finish" for texts that sound like a person wrote them.
 export const shortName = (n) => String(n || '').replace(/\b(inc|llc|l\.l\.c|corp|co|ltd|incorporated|company)\.?\s*$/i, '').replace(/[,\s]+$/, '').replace(/(^|\s)([a-z])/g, (m) => m.toUpperCase()).trim();
 // Fallbacks only (the AI writes these from the actual conversation). Both say who Zac is and why he is texting.
+export const ZW_SITE = 'https://zanderswebsites.com';
+// Zander's never offers or sends a sample. The only link it ever shares is his own site.
+export const zwClean = (t) => noZac(t).replace(/(https?:\/\/|www\.)\S+/gi, (u) => (/zanderswebsites\.com/i.test(u) ? u : ZW_SITE));
 export const linkMessage = (p, url, brand) => ascii(brand === 'zw'
-  ? `Yay! Here it is: ${url} I made it for ${p.name}. Tell me what you think!`
+  ? `Yay! Here is my website: ${ZW_SITE} Can my dad give you a call?`
   : `My name's Zac, I build websites for trades around here. I put together a sample site for ${shortName(p.name)} so you can see what yours could look like: ${url} What do you think?`);
 export const offerMessage = (p) => ascii(`My name's Zac! I build websites for trades around here and put together a sample one for ${shortName(p.name)}. Want me to send it over?`);
 // Zander's texts never use Zac's name: the same people already got RGS texts from "Zac".
@@ -216,12 +219,12 @@ Return ONLY JSON: {"text": "...", "why": "the specific detail(s) you used, 10 wo
     try {
       const t = await askClaude(env, {
         model: WRITER(),
-        system: `Write ONE text from Zander, a 7 year old whose first business is building websites (his dad helps; NEVER write the dad's name), to a local trade business. Kid voice: simple words, excited, honest, short sentences, a little cute but not babyish. Must include: he is 7, he made them a free website, it is $20 a month with no setup fee, and end by ASKING if he can send it to them. Add ONE true specific thing about this business from the research, phrased the way a kid would (e.g. "people say you always clean up really good"). Never quote a review word for word, never name a reviewer, invent nothing. 160-280 characters, plain ASCII, no emoji, NO link or URL. Never mention Revenue Generating Solutions or any earlier text. Return only the text.`,
+        system: `Write ONE text from Zander, a 7 year old whose first business is building websites (his dad helps; NEVER write the dad's name), to a local trade business. It must read like a real 7 year old typed it: simple words, excited, short sentences, skips some apostrophes (Im, its, dont), and ONE or TWO small kid spelling mistakes (e.g. "bizness", "realy", "becuz", "awsome", "wensite"), still easy to read. The goal is getting them to say YES and talk to his dad on the phone. Must include: he is 7, he makes websites for businesses, it is $20 a month, and end with ONE easy yes question like "Do you want one?" or "Can my dad give you a call?". Do NOT say he already made them a website and do NOT offer to send or show them anything. Add ONE true specific thing about this business from the research, phrased the way a kid would (e.g. "people say you always clean up really good"). Never quote a review word for word, never name a reviewer, invent nothing. 160-280 characters, plain ASCII, no emoji, NO link or URL. Never mention Revenue Generating Solutions or any earlier text. Return only the text.`,
         user: brief(L, L.facts), maxTokens: 2000,
       }, fetchImpl);
       const m = ascii(t);
       day().spend += COST.msg;
-      return okText(m, 320) && /7|seven/i.test(m) && /\$?20/.test(m) && !/\bzac\b/i.test(m) ? m : base;
+      return okText(m, 320) && /7|seven/i.test(m) && /\$?20/.test(m) && !/\bzac\b/i.test(m) && !/(send|show) (it|you)|made (you|it|one for)/i.test(m) ? m : base;
     } catch { return base; }
   }
 
@@ -332,7 +335,7 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
       if (z) {
         if (!room(2 * COST.sms + COST.msg)) return false;
         try {
-          if (!z.zwUrl) { const slug = await generateSite(env, { name: z.name, phone: z.phone, trade: z.trade, town: z.town }, dir, fetchImpl, 'zw'); z.zwUrl = `${publicUrl()}/s/${slug}`; }
+          z.zwUrl = ZW_SITE; // no sample sites for Zander's; his own site is the only link
           const m2 = await zanderWrite(z);
           await sendSms(env, z.contactId, m2, fetchImpl, env.GHL_FROM_NUMBER_ZW);
           d.texts++; d.spend += segments(m2) * COST.sms; z.zwSentAt = t; z.brand = 'zw'; z.status = 'zw_sent'; z.botReplies = 0; z.manual = false; z.needsYou = false; z.msg = m2; z.linkSent = false; z.url = z.zwUrl;
@@ -389,13 +392,13 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
     try {
       const out = await askClaude(env, {
         system: `IMPORTANT: our first text asked them a simple question, like "do you guys have a website?", "is this the right number for X?", "who handles your website?" or "where do you send people to see your work?". Plain answers to that question such as "yes", "no", "nope", "not yet", "we don't", "me", "who's asking?", "Facebook", "why?" or "yes I do" are NOT rejections: classify them as "interested" (an opening, the sample link goes out next). Only clear rejections ("not interested", "all set", "don't need one", "leave me alone") are "not_interested". A no WITH a brush-off or goodbye ("nope, good luck out there", "no thanks", "no we're good", "no and don't text me", "no need") is a rejection: "not_interested". Only a bare "no"/"nope"/"not yet" answering the website question is an opening.
-You triage replies to a cold text. SENDER: ${L.brand === 'zw' ? "Zander's Websites (Zander, age 7, with his dad helping). NEVER use the name Zac or any adult's name in the reply, even if a lesson below says to; if asked who this is, it's Zander, he's 7, and his dad helps him" : 'Zac from Revenue Generating Solutions'}, who offered a local trade business a free sample website. Return ONLY JSON: {"intent": one of "ready_to_buy","interested","price","question","objection","not_interested","wrong_person","asks_if_bot","other","plan": one of "starter","annual","monthly_seo","reply": string}. Use "ready_to_buy" ONLY when they clearly say they want to go ahead and pay or sign up (e.g. "let's do it", "how do I sign up", "send me the link to pay", "I'll take it"); a yes to seeing the sample, a maybe, or a question is NOT ready_to_buy. "plan": "annual" only if they chose paying the year up front, "monthly_seo" only if they asked for the SEO add-on, otherwise "starter". For ready_to_buy set "reply" to "". MAKE THE OFFER: once we have already sent them the sample link, if they react with anything positive or neutral (looks good, nice, how does it work, what now, ok, a question about it), the reply must make the offer in plain words from OFFER (no setup fee, nothing down, first month free, then the monthly, cancel anytime) and end by asking if they want the link to get it live. Do not wait for them to ask the price. "reply" is a short friendly plain-ASCII text from ${L.brand === 'zw' ? 'Zander' : 'Zac'} (max 220 chars, no emoji) or "" if no reply should be sent. Rules: never state any price or timeline unless it appears in OFFER below; if price is asked and OFFER is empty, reply that you'll grab the details and text right back; never promise anything not in OFFER; if they ask whether this is a bot/automated/AI, intent "asks_if_bot" and reply ""; if not_interested/wrong_person, reply "" ; keep the sender's casual local voice; never mention the other brand.\nOFFER: ${(L.brand === 'zw' ? S.settings.offerZw : [S.settings.offer, VARIANTS[L.variant]?.offer].filter(Boolean).join(' ')) || '(none)'}${learnBlock(['replies', 'triage'], true)}`,
-        user: `Business: ${L.name}\nOur text: ${L.msg}\n${L.linkSent ? 'We already sent them the sample link.' : 'We have not sent the link yet; a separate message with the link is sent automatically, so your reply must NOT include a link.'}\nTheir reply: ${text}`, maxTokens: 1000,
+You triage replies to a cold text. SENDER: ${L.brand === 'zw' ? "Zander's Websites (Zander, age 7, with his dad helping). NEVER use the name Zac or any adult's name in the reply, even if a lesson below says to; if asked who this is, it's Zander, he's 7, and his dad helps him. Write the reply like a real 7 year old typed it (simple words, skipped apostrophes, maybe one small spelling mistake). Zander's goal is a YES and a phone call: if they are open at all, ask if his dad can give them a quick call or when is a good time. Never offer or mention a sample site. The ONLY link you may ever include is " + ZW_SITE + " (his website), and only if they ask to see something or ask about him" : 'Zac from Revenue Generating Solutions'}, who offered a local trade business a free sample website. Return ONLY JSON: {"intent": one of "ready_to_buy","interested","price","question","objection","not_interested","wrong_person","asks_if_bot","other","plan": one of "starter","annual","monthly_seo","reply": string}. Use "ready_to_buy" ONLY when they clearly say they want to go ahead and pay or sign up (e.g. "let's do it", "how do I sign up", "send me the link to pay", "I'll take it"); a yes to seeing the sample, a maybe, or a question is NOT ready_to_buy. "plan": "annual" only if they chose paying the year up front, "monthly_seo" only if they asked for the SEO add-on, otherwise "starter". For ready_to_buy set "reply" to "". MAKE THE OFFER: once we have already sent them the sample link, if they react with anything positive or neutral (looks good, nice, how does it work, what now, ok, a question about it), the reply must make the offer in plain words from OFFER (no setup fee, nothing down, first month free, then the monthly, cancel anytime) and end by asking if they want the link to get it live. Do not wait for them to ask the price. "reply" is a short friendly plain-ASCII text from ${L.brand === 'zw' ? 'Zander' : 'Zac'} (max 220 chars, no emoji) or "" if no reply should be sent. Rules: never state any price or timeline unless it appears in OFFER below; if price is asked and OFFER is empty, reply that you'll grab the details and text right back; never promise anything not in OFFER; if they ask whether this is a bot/automated/AI, intent "asks_if_bot" and reply ""; if not_interested/wrong_person, reply "" ; keep the sender's casual local voice; never mention the other brand.\nOFFER: ${(L.brand === 'zw' ? S.settings.offerZw : [S.settings.offer, VARIANTS[L.variant]?.offer].filter(Boolean).join(' ')) || '(none)'}${learnBlock(['replies', 'triage'], true)}`,
+        user: `Business: ${L.name}\nOur text: ${L.msg}\n${L.brand === 'zw' ? "This is a Zander's Websites thread: there is no sample site. Aim for a yes and a quick call with his dad." : L.linkSent ? 'We already sent them the sample link.' : 'We have not sent the link yet; a separate message with the link is sent automatically, so your reply must NOT include a link.'}\nTheir reply: ${text}`, maxTokens: 1000,
       }, fetchImpl);
       day().spend += COST.triage;
       const j = JSON.parse(out.match(/\{[\s\S]*\}/)[0]);
       const r = ascii(j.reply || '').slice(0, 300);
-      return { intent: String(j.intent || 'other'), plan: String(j.plan || 'monthly'), reply: L.brand === 'zw' ? noZac(r) : r };
+      return { intent: String(j.intent || 'other'), plan: String(j.plan || 'monthly'), reply: L.brand === 'zw' ? zwClean(r) : r };
     } catch (e) { ev('warn', `triage failed: ${e.message}`, L.id); return { intent: 'other', reply: '' }; }
   }
 
@@ -543,6 +546,15 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
     }
     const c = await classify(L, body); L.lastIntent = c.intent;
     if (!['not_interested', 'wrong_person'].includes(c.intent)) queueCall(L, `They texted: ${body.slice(0, 120)}`);
+    if (L.brand === 'zw' && !L.linkSent && !L.manual && !SKIP_LINK.has(c.intent)) {
+      // Zander's: no sample. Kid reply that aims for a yes and a call with his dad; Zac gets pinged to call.
+      L.linkSent = true; L.linkSentAt = now().getTime(); L.status = 'replied'; L.zwDueAt = null; L.inZwQueue = false;
+      await move(L, 'RESPOND');
+      if (c.reply) S.pending.push({ id: L.id, at: now().getTime() + 30e3 + Math.random() * 60e3, text: c.reply });
+      if (c.intent !== 'other') { L.needsYou = true; (L.hot ||= {}).zw = true; await alertZac(`Zander's lead: ${L.name} replied "${body.slice(0, 120)}" - give them a call`); }
+      ev('reply', `${L.name}: "${body.slice(0, 80)}" -> ${c.intent}${c.reply ? ', Zander replied' : ''}`, L.id);
+      save(); return { intent: c.intent };
+    }
     if (!L.linkSent && !L.manual && !SKIP_LINK.has(c.intent)) {
       // They answered the first text. RGS: reply to what they said, say who Zac is and why, and offer the sample
       // (or send it with context once they are clearly open). Never a bare link. Zander's first text already asked "can I send it?".
@@ -618,7 +630,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
       if (!p.approved && (S.leads[p.id]?.viewingUntil || 0) > t && t - p.firstDue < 10 * 60e3) continue; // Zac has the thread open: wait for him (max 10 min)
       S.pending = S.pending.filter((x) => x !== p);
       const L = S.leads[p.id]; if (!L || L.status === 'opted_out' || !room(segments(p.text) * COST.sms)) continue;
-      if (L.brand === 'zw' && !p.edited) p.text = noZac(p.text); // last check before a Zander's text goes out
+      if (L.brand === 'zw' && !p.edited) p.text = zwClean(p.text); // last check before a Zander's text goes out
       try { await sendSms(env, L.contactId, p.text, fetchImpl, L.brand === 'zw' ? env.GHL_FROM_NUMBER_ZW : (env.GHL_FROM_NUMBER_RGS || env.GHL_FROM_NUMBER)); day().spend += segments(p.text) * COST.sms; L.replies.push({ at: now().toISOString(), text: p.text, bot: true, ...(p.edited ? { edited: true } : {}) }); ev('send', `${p.edited ? 'Sent your edit to' : p.approved ? 'You approved the reply to' : 'Auto-replied to'} ${L.name}`, L.id); }
       catch (e) { ev('error', `Auto-reply failed for ${L.name}: ${e.message}`, L.id); }
       save();

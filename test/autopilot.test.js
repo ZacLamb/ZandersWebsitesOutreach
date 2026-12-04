@@ -168,8 +168,7 @@ test('two brands, two numbers: RGS first, Zander a week after a no, never after 
   ap._state().nextSendAt = 0; ap._state().pending = [];
   await ap.tick();
   const z = sms().at(-1); assert.equal(z.body.fromNumber, '+1ZW'); assert.match(z.body.message, /Zander/); assert.ok(!/Revenue Generating/.test(z.body.message));
-  const zsite = fs.readdirSync(path.join(dir, 'sites')).filter((f) => f.endsWith('.html')).map((f) => fs.readFileSync(path.join(dir, 'sites', f), 'utf8'));
-  assert.ok(zsite.some((h) => h.includes("Zander's Websites"))); assert.ok(zsite.some((h) => h.includes('Revenue Generating Solutions')));
+  assert.ok(!/https?:|send it|made you/i.test(z.body.message)); assert.equal(ap._state().leads.ChIJ9.zwUrl, 'https://zanderswebsites.com');
   // STOP on the Zander thread opts out for good
   await ap.handleInbound({ contactId: 'c1', text: 'STOP' }); assert.equal(ap._state().leads.ChIJ9.status, 'opted_out');
 });
@@ -540,4 +539,10 @@ test("Zander's texts never use Zac's name", async () => {
   assert.equal(noZac("My name's Zac! Want it?"), "I'm Zander! Want it?");
   assert.equal(noZac('I made it, my dad Zac helped. -Zac'), 'I made it, my dad helped. -Zander');
   assert.ok(!/zac/i.test(noZac('Zac said hi and Zac\'s phone is off')));
+});
+
+test("Zander's: only his own site link ever goes out", async () => {
+  const { zwClean } = await import('../src/autopilot.js');
+  assert.equal(zwClean('Look! https://outreach.up.railway.app/s/joe-123 Can my dad call?'), 'Look! https://zanderswebsites.com Can my dad call?');
+  assert.equal(zwClean('see zanderswebsites.com or https://zanderswebsites.com'), 'see zanderswebsites.com or https://zanderswebsites.com');
 });
