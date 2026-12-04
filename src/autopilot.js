@@ -67,7 +67,7 @@ export function finishedWhy(L) {
   if (L.status === 'landline') return 'Landline (no texts)';
   if (L.status === 'duplicate') return 'Already in GHL';
   if (L.status === 'send_failed') return 'Texts kept failing';
-  if (L.zwDueAt || L.inZwQueue) return '';
+  if (!L.zwSentAt && (L.zwDueAt || L.inZwQueue)) return '';
   if (L.status === 'zw_no_response') return "No reply to RGS or Zander's";
   if (L.status === 'closed') return L.zwSentAt ? "Said no to Zander's too" : 'Said no';
   if (L.status === 'no_response') return 'Never replied';
