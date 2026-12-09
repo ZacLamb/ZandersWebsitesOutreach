@@ -314,7 +314,7 @@ function leadRow(x,click){const r=el('div','irow'+(x.pipe==='zw'||x.brand==='zw'
   pv.append(document.createTextNode(x.last?'“'+x.last+'”':stageName(x.pipe,x.stage)+(x.brand==='zw'?" · Zander's":'')));
   top.insertBefore(el('span','own '+x.owner,{ai:'🤖 AI',you:'👤 YOU',done:'DONE'}[x.owner]||''),top.lastChild);
   const ph=el('div','ph',fmtPh(x.phone)+' · '+(x.website?'🔗 '+dom(x.website):'no website'));m.append(top,ph,pv);r.append(av,m);r.onclick=click;return r}
-const warm=x=>!x.finished&&!x.bad&&!x.paid&&x.status!=='closed'&&x.pipe!=='zw'&&['interested','price','ready_to_buy','question'].includes(x.intent);
+const warm=x=>!x.finished&&!x.bad&&!x.paid&&x.status!=='closed'&&x.stage!=='QUEUED'&&['interested','price','ready_to_buy','question'].includes(x.intent);
 let ifilt=new URLSearchParams(location.search).get('f')==='call'?'call':'all',ibrand='all';document.querySelectorAll('#ibrand button').forEach(b=>b.onclick=()=>{ibrand=b.dataset.b;document.querySelectorAll('#ibrand button').forEach(x=>x.classList.toggle('on',x===b));renderInbox()});
 $('ifilter').onchange=()=>{ifilt=$('ifilter').value;renderInbox()};
 function renderInbox(){const q=$('iq').value.toLowerCase(),box=$('ilist');box.replaceChildren();
