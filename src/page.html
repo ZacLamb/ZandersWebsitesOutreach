@@ -142,6 +142,10 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 .ires{display:block;cursor:col-resize;position:relative}.ires::after{content:'';position:absolute;left:4px;top:40%;height:20%;width:2px;border-radius:2px;background:var(--line)}.ires:hover::after,.ires.on::after{background:var(--ac)}
 body.resizing{cursor:col-resize;user-select:none}}
 html{color-scheme:dark}*{scrollbar-width:thin;scrollbar-color:#4a5263 transparent}
+
+#ipills{display:none;flex-wrap:wrap;gap:6px;margin:6px 0 2px}#ipills button{font-size:12.5px;padding:5px 10px;border-radius:999px;white-space:nowrap}#ipills button.hasn{border-color:var(--ac);color:var(--ac2)}
+.ilist.wide #ipills{display:flex}.ilist.wide #ifilter{display:none}
+@media(min-width:761px){main.wide{padding:18px 26px 22px}#v-inbox .inbox{height:calc(100vh - 112px)}#v-inbox .ilist{padding:12px 14px}#v-inbox .ithread{padding:0}#v-inbox .ihead{position:sticky;top:-12px;z-index:3;background:var(--card);padding:12px 0 8px;margin:-12px 0 6px;border-bottom:1px solid var(--line)}}
 </style></head><body>
 <header><div class="brand"><span class="logo">ZW</span><b>Outreach</b><span id="mode" class="mode off">OFF</span></div><span class="today" id="todayTop"></span>
 <nav class="tabs">
@@ -152,7 +156,7 @@ html{color-scheme:dark}*{scrollbar-width:thin;scrollbar-color:#4a5263 transparen
 <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
 </nav></header>
 <main id="main">
-<section id="v-inbox"><div class="inbox"><div class="ilist"><input id="iq" class="search" placeholder="Search conversations"><div class="ibar"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><select id="ifilter" aria-label="Show"><option value="all">Active</option><option value="warm">🔥 Interested</option><option value="you">👤 Yours</option><option value="ai">🤖 AI working</option><option value="call">📞 To call</option><option value="fin">✅ Finished</option><option value="bad">🚫 Bad numbers</option></select></div><div id="ilist"></div></div>
+<section id="v-inbox"><div class="inbox"><div class="ilist"><div class="ihead"><input id="iq" class="search" placeholder="Search conversations"><div class="ibar"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><select id="ifilter" aria-label="Show"><option value="all">Active</option><option value="warm">🔥 Interested</option><option value="you">👤 Yours</option><option value="ai">🤖 AI working</option><option value="call">📞 To call</option><option value="fin">✅ Finished</option><option value="bad">🚫 Bad numbers</option></select></div><div class="ifilter" id="ipills"></div></div><div id="ilist"></div></div>
   <div class="ires" id="ires" title="Drag to resize"></div><div class="ithread" id="ithread"><div class="mut">Pick a conversation.</div></div></div></section>
 <section id="v-pipe" style="display:none"><div class="seg"><button id="pRgs" class="on">RGS</button><button id="pZw">Zander's</button></div><div class="stagechips" id="stagechips"></div><div id="board" class="plist"></div></section>
 <section id="v-metrics" style="display:none"><div id="metrics"></div></section>
@@ -332,6 +336,7 @@ function renderInbox(){const q=$('iq').value.toLowerCase(),box=$('ilist');box.re
   const rows=L.leads.filter(x=>inB(x)&&okF(x)&&(!q||(x.name+' '+x.town+' '+x.trade).toLowerCase().includes(q)));
   for(const b of document.querySelectorAll('#ibrand button')){const k=b.dataset.b;if(k!=='all')b.textContent=(k==='rgs'?'RGS':"Zander's")+' '+L.leads.filter(x=>x.pipe===k&&!x.finished&&!x.bad).length}
   let nCall=0,nWarm=0;for(const o of $('ifilter').options){const f=o.value;const n=L.leads.filter(x=>inB(x)&&okF2(f,x)).length;if(f==='call')nCall=n;if(f==='warm')nWarm=n;o.textContent=({all:'Active',warm:'🔥 Interested',you:'👤 Yours',ai:'🤖 AI working',call:'📞 To call',fin:'✅ Finished',bad:'🚫 Bad numbers'})[f]+' ('+n+')'}$('ifilter').classList.toggle('hasn',(nCall>0||nWarm>0)&&ifilt==='all');
+  const pills=$('ipills');pills.innerHTML='';for(const o of $('ifilter').options){const b=el('button',(o.value===ifilt?'on':'')+((o.value==='warm'&&nWarm||o.value==='call'&&nCall)&&o.value!==ifilt?' hasn':''),o.textContent);b.onclick=()=>{ifilt=o.value;$('ifilter').value=ifilt;renderInbox()};pills.append(b)}
   if(!rows.length)box.append(el('div','empty',q?'No matches.':ifilt==='warm'?'Nobody interested right now.':ifilt==='call'?'Nobody to call right now.':ifilt==='fin'?'Nothing finished yet.':ifilt==='bad'?'No bad numbers.':ifilt==='you'?'Nothing waiting on you.':ifilt==='ai'?'The AI is not working any threads right now.':ibrand==='zw'?"Nobody with Zander's yet. RGS no's land here a week later.":'No conversations yet. Leads show up here once Autopilot texts them.'));
   rows.forEach(x=>box.append(leadRow(x,()=>openThread(x.id))))}
 async function openThread(id){cur=id;if(view!=='inbox')show('inbox');const th=$('ithread');th.replaceChildren(el('div','empty','Loading…'));document.body.classList.add('mthread');
@@ -441,4 +446,5 @@ r.onmousedown=e=>{e.preventDefault();r.classList.add('on');document.body.classLi
 const mv=ev=>{const w=Math.max(260,Math.min(ev.clientX-L,box.clientWidth-420));box.style.setProperty('--lw',w+'px');try{localStorage.setItem('zwLw',Math.round(w))}catch{}};
 const up=()=>{r.classList.remove('on');document.body.classList.remove('resizing');removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};
 addEventListener('mousemove',mv);addEventListener('mouseup',up)};r.ondblclick=()=>{box.style.removeProperty('--lw');try{localStorage.removeItem('zwLw')}catch{}}})();
+(()=>{const li=document.querySelector('#v-inbox .ilist');if(!li||!window.ResizeObserver)return;new ResizeObserver(()=>li.classList.toggle('wide',li.clientWidth>=560)).observe(li)})();
 </script></body></html>
