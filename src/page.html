@@ -145,7 +145,7 @@ button,.btn{border-radius:12px;font-weight:600;border-color:var(--line);backgrou
 <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
 </nav></header>
 <main id="main">
-<section id="v-inbox"><div class="inbox"><div class="ilist"><input id="iq" class="search" placeholder="Search conversations"><div class="ibar"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><select id="ifilter" aria-label="Show"><option value="all">Active</option><option value="you">👤 Yours</option><option value="ai">🤖 AI working</option><option value="call">📞 To call</option><option value="fin">✅ Finished</option><option value="bad">🚫 Bad numbers</option></select></div><div id="ilist"></div></div>
+<section id="v-inbox"><div class="inbox"><div class="ilist"><input id="iq" class="search" placeholder="Search conversations"><div class="ibar"><div class="ifilter" id="ibrand"><button data-b="all" class="on">All</button><button data-b="rgs">RGS</button><button data-b="zw">Zander's</button></div><select id="ifilter" aria-label="Show"><option value="all">Active</option><option value="warm">🔥 Interested</option><option value="you">👤 Yours</option><option value="ai">🤖 AI working</option><option value="call">📞 To call</option><option value="fin">✅ Finished</option><option value="bad">🚫 Bad numbers</option></select></div><div id="ilist"></div></div>
   <div class="ithread" id="ithread"><div class="mut">Pick a conversation.</div></div></div></section>
 <section id="v-pipe" style="display:none"><div class="seg"><button id="pRgs" class="on">RGS</button><button id="pZw">Zander's</button></div><div class="stagechips" id="stagechips"></div><div id="board" class="plist"></div></section>
 <section id="v-metrics" style="display:none"><div id="metrics"></div></section>
@@ -310,20 +310,22 @@ function leadRow(x,click){const r=el('div','irow'+(x.pipe==='zw'||x.brand==='zw'
   if(x.finished)pv.append(el('span','tag','✅ '+x.finished),document.createTextNode(' '));
   else if(x.toCall)pv.append(el('span','tag call','📞 TO CALL'),document.createTextNode(' '));
   else if(x.needsYou)pv.append(el('span','tag hot','NEEDS YOU'),document.createTextNode(' '));
+  else if(warm(x))pv.append(el('span','tag hot','🔥 INTERESTED'),document.createTextNode(' '));
   pv.append(document.createTextNode(x.last?'“'+x.last+'”':stageName(x.pipe,x.stage)+(x.brand==='zw'?" · Zander's":'')));
   top.insertBefore(el('span','own '+x.owner,{ai:'🤖 AI',you:'👤 YOU',done:'DONE'}[x.owner]||''),top.lastChild);
   const ph=el('div','ph',fmtPh(x.phone)+' · '+(x.website?'🔗 '+dom(x.website):'no website'));m.append(top,ph,pv);r.append(av,m);r.onclick=click;return r}
+const warm=x=>!x.finished&&!x.bad&&!x.paid&&x.status!=='closed'&&x.pipe!=='zw'&&['interested','price','ready_to_buy','question'].includes(x.intent);
 let ifilt=new URLSearchParams(location.search).get('f')==='call'?'call':'all',ibrand='all';document.querySelectorAll('#ibrand button').forEach(b=>b.onclick=()=>{ibrand=b.dataset.b;document.querySelectorAll('#ibrand button').forEach(x=>x.classList.toggle('on',x===b));renderInbox()});
 $('ifilter').onchange=()=>{ifilt=$('ifilter').value;renderInbox()};
 function renderInbox(){const q=$('iq').value.toLowerCase(),box=$('ilist');box.replaceChildren();
   const inB=x=>ibrand==='all'||x.pipe===ibrand;
   $('ifilter').value=ifilt;
-  const okF2=(f,x)=>f==='bad'?!!x.bad:x.bad?false:f==='all'?!x.finished:f==='fin'?!!x.finished:f==='call'?!!x.toCall&&!x.finished:(x.owner===f&&!x.finished);
+  const okF2=(f,x)=>f==='warm'?warm(x):f==='bad'?!!x.bad:x.bad?false:f==='all'?!x.finished:f==='fin'?!!x.finished:f==='call'?!!x.toCall&&!x.finished:(x.owner===f&&!x.finished);
   const okF=x=>okF2(ifilt,x);
   const rows=L.leads.filter(x=>inB(x)&&okF(x)&&(!q||(x.name+' '+x.town+' '+x.trade).toLowerCase().includes(q)));
   for(const b of document.querySelectorAll('#ibrand button')){const k=b.dataset.b;if(k!=='all')b.textContent=(k==='rgs'?'RGS':"Zander's")+' '+L.leads.filter(x=>x.pipe===k&&!x.finished&&!x.bad).length}
-  let nCall=0;for(const o of $('ifilter').options){const f=o.value;const n=L.leads.filter(x=>inB(x)&&okF2(f,x)).length;if(f==='call')nCall=n;o.textContent=({all:'Active',you:'👤 Yours',ai:'🤖 AI working',call:'📞 To call',fin:'✅ Finished',bad:'🚫 Bad numbers'})[f]+' ('+n+')'}$('ifilter').classList.toggle('hasn',nCall>0&&ifilt!=='call');
-  if(!rows.length)box.append(el('div','empty',q?'No matches.':ifilt==='call'?'Nobody to call right now.':ifilt==='fin'?'Nothing finished yet.':ifilt==='bad'?'No bad numbers.':ifilt==='you'?'Nothing waiting on you.':ifilt==='ai'?'The AI is not working any threads right now.':ibrand==='zw'?"Nobody with Zander's yet. RGS no's land here a week later.":'No conversations yet. Leads show up here once Autopilot texts them.'));
+  let nCall=0,nWarm=0;for(const o of $('ifilter').options){const f=o.value;const n=L.leads.filter(x=>inB(x)&&okF2(f,x)).length;if(f==='call')nCall=n;if(f==='warm')nWarm=n;o.textContent=({all:'Active',warm:'🔥 Interested',you:'👤 Yours',ai:'🤖 AI working',call:'📞 To call',fin:'✅ Finished',bad:'🚫 Bad numbers'})[f]+' ('+n+')'}$('ifilter').classList.toggle('hasn',(nCall>0||nWarm>0)&&ifilt==='all');
+  if(!rows.length)box.append(el('div','empty',q?'No matches.':ifilt==='warm'?'Nobody interested right now.':ifilt==='call'?'Nobody to call right now.':ifilt==='fin'?'Nothing finished yet.':ifilt==='bad'?'No bad numbers.':ifilt==='you'?'Nothing waiting on you.':ifilt==='ai'?'The AI is not working any threads right now.':ibrand==='zw'?"Nobody with Zander's yet. RGS no's land here a week later.":'No conversations yet. Leads show up here once Autopilot texts them.'));
   rows.forEach(x=>box.append(leadRow(x,()=>openThread(x.id))))}
 async function openThread(id){cur=id;if(view!=='inbox')show('inbox');const th=$('ithread');th.replaceChildren(el('div','empty','Loading…'));document.body.classList.add('mthread');
   let T;try{const r=await fetch('/api/thread/'+encodeURIComponent(id));T=await r.json();if(!r.ok)throw new Error(T.error)}catch(e){th.replaceChildren(el('div','empty',e.message));return}
