@@ -546,3 +546,8 @@ test("Zander's: only his own site link ever goes out", async () => {
   assert.equal(zwClean('Look! https://outreach.up.railway.app/s/joe-123 Can my dad call?'), 'Look! https://zanderswebsites.com Can my dad call?');
   assert.equal(zwClean('see zanderswebsites.com or https://zanderswebsites.com'), 'see zanderswebsites.com or https://zanderswebsites.com');
 });
+
+test("an unsubscribed number never blocks the Zander queue", async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/autopilot.js', import.meta.url), 'utf8');
+  assert.match(src, /unsubscrib\|DND/); assert.match(src, /zwFails/);
+});

@@ -343,7 +343,16 @@ Return ONLY JSON: {"action": "offer" or "link", "text": "..."}`,
           try { await addTags(env, z.contactId, ['zw-zander-pitch'], fetchImpl); } catch {}
           ev('send', `Zander's Websites text to ${z.name}`, z.id);
           S.nextSendAt = t + ((10.5 * 3600e3) / effCap()) * (0.7 + Math.random() * 0.6);
-        } catch (e) { d.errors++; ev('error', `Zander send failed for ${z.name}: ${e.message}`, z.id); }
+        } catch (e) {
+          d.errors++; ev('error', `Zander send failed for ${z.name}: ${e.message}`, z.id);
+          // never retry forever: an unsubscribed/DND number is opted out; anything else gets 2 tries, then drops out of the Zander queue
+          if (/unsubscrib|DND|do not disturb|opted|blocked|STOP/i.test(e.message)) {
+            z.status = 'opted_out'; z.zwDueAt = null; z.inZwQueue = false; z.needsYou = false; if (z.phone && !S.optOut.includes(z.phone)) S.optOut.push(z.phone);
+            ev('info', `${z.name} has unsubscribed from texts; removed from Zander's queue`, z.id);
+          } else if ((z.zwFails = (z.zwFails || 0) + 1) >= 2) {
+            z.zwDueAt = null; z.inZwQueue = false; ev('info', `Gave up on Zander's text to ${z.name} after 2 failed sends`, z.id);
+          } else S.nextSendAt = t + 5 * 60e3;
+        }
         save(); return true;
       }
     }
@@ -776,6 +785,7 @@ Return ONLY JSON: {"summary": "2-3 plain sentences on what is working and what i
         for (const L of Object.values(S.leads)) for (const r of L.replies) if (!r.bot && !r.me && /^(undefined|null|)$/i.test(String(r.text ?? '').trim())) r.text = L.contactId ? await realInbound(L) : NO_TEXT;
         S.msgVersion = 10; save();
       }
+      if (S.msgVersion < 11) { for (const x of Object.values(S.leads)) if (x.zwDueAt && !x.zwSentAt && x.phone && S.optOut.includes(x.phone)) { x.zwDueAt = null; x.inZwQueue = false; } S.msgVersion = 11; save(); }
       offerNudge();
       // supply: keep a small buffer of drafts, top up leads with a daily search batch
       const drafted = Object.values(S.leads).filter((L) => L.status === 'drafted').length;
